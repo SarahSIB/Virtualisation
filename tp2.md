@@ -321,17 +321,38 @@ ok
 
 ➜ **Installer votre rogue DHCP server**
 
-- il doit attribuer des adresses IP dans la range `10.2.1.201` - `10.2.1.250`
-- il doit indiquer que la passerelle du réseau, bah c'est lui-même : l'attaquant
-- pour le DNS : indique `1.1.1.1` pour le moment (comme ça ton client conserve un accès internet normal)
+domain-needed
+bogus-priv
+strict-order
+user=dnsmasq
+group=dnsmasq
+local-service=host
+expand-hosts
+dhcp-range=10.2.1.201,10.2.1.250,255.255.255.0,12h
+dhcp-option=option:router,10.2.1.254
+dhcp-option=option:ip,10.2.1.253
+dhcp-option=option:dns-server,1.1.1.1
+interface=enp0s9
+conf-dir=/etc/dnsmasq.d,.rpmnew,.rpmsave,.rpmorig
 
 ### B. Proofs
 
 🌞 **Test test test** : ajouter un nouveau VPCS au LAN1, le bro `node6.tp2.efrei`
 
 - demander une adresse IP en DHCP avec lui
-- constater que vous avez aussi récupéré l'adresse de l'attaquant en passerelle (et `1.1.1.1` en serveur DNS)
+🌞VPCS> ip dhcp
+DORA IP 10.2.1.233/24 GW 10.2.1.254
+
+
 - constater que vous pouvez instantanément `ping efrei.fr`, **malheureusement**
+VPCS> ping efrei.fr
+efrei.fr resolved to 51.210.229.203
+
+84 bytes from 51.210.229.203 icmp_seq=1 ttl=52 time=41.179 ms
+84 bytes from 51.210.229.203 icmp_seq=2 ttl=52 time=36.163 ms
+84 bytes from 51.210.229.203 icmp_seq=3 ttl=52 time=38.102 ms
+84 bytes from 51.210.229.203 icmp_seq=4 ttl=52 time=42.075 ms
+84 bytes from 51.210.229.203 icmp_seq=5 ttl=52 time=40.871 ms
 
 ➜ **You guessed it : Wireshark this**
 
@@ -339,7 +360,7 @@ ok
 - **directement sur la machine attaquante, pas depuis GNS**
 - capturez le trafic qui circule quand `node6` envoie des `ping` vers `efrei.fr`
 
-📁 **`p3_dhcp_mitm.pcap`**
+📁 [p3_dhcp_mitm.pcapng](./p3_dhcp_mitm.pcapng)
 
 - on doit voir un DORA où vous gagnez la course contre le serveur DHCP légitime du réseau
 - on doit voir des `ping` qui viennent de `node6` et qui vont vers l'adresse IP publique qui correspond à `efrei.fr`
